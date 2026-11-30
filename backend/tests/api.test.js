@@ -379,12 +379,15 @@ describe('Smart triage, search, notifications and analytics', () => {
     assert.ok(res.body.articles.length > 0);
   });
 
-  test('assigning a ticket creates an in-app notification for the agent', async () => {
-    await request(app).post('/api/tickets').set(as(acmeEmployee)).send({ title: 'Notification check', category_id: vpnCategoryId });
-    const agentA = await request(app).get('/api/notifications').set(as(acmeAgent));
-    const agentB = await request(app).get('/api/notifications').set(as(await login('agent2@acme.com')));
-    const all = [...agentA.body.items, ...agentB.body.items];
-    assert.ok(all.some((n) => n.body.includes('Notification check')));
+    test('assigning a ticket creates an in-app notification for the agent', async () => {
+    const res = await request(app).post('/api/tickets').set(as(acmeEmployee)).send({ title: 'Notification check', category_id: vpnCategoryId });
+    assert.ok(res.body.assignee_id, 'ticket should be assigned');
+    // Check the notifications of whichever agent round-robin picked
+    const rows = await query(
+      `SELECT body FROM notifications WHERE user_id = $1 AND body LIKE '%Notification check%'`,
+      [res.body.assignee_id]
+    );
+    assert.equal(rows.length, 1);
   });
 
   test('live updates reject connections without a valid token', async () => {
