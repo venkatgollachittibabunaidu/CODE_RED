@@ -1,0 +1,30 @@
+# Optional: run the database and API in Docker instead of installing PostgreSQL.
+#   docker compose up --build
+# Then run the frontend normally (cd frontend && npm run dev).
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: helpdesk
+      POSTGRES_PASSWORD: helpdesk
+      POSTGRES_DB: helpdesk
+    ports:
+      - "5432:5432"
+    volumes:
+      # Runs schema then seed the first time the database starts
+      - ./backend/db/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql
+      - ./backend/db/seed.sql:/docker-entrypoint-initdb.d/2-seed.sql
+
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://helpdesk:helpdesk@db:5432/helpdesk
+      JWT_SECRET: docker-dev-secret
+      FRONTEND_URL: http://localhost:5173
+    env_file:
+      - path: ./backend/.env
+        required: false
+    ports:
+      - "4000:4000"
+    depends_on:
+      - db

@@ -1,0 +1,28 @@
+{
+  "name": "helpdesk-backend",
+  "version": "1.0.0",
+  "description": "IT Helpdesk & SLA Platform - backend REST API",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "db:reset": "psql helpdesk -f db/schema.sql && psql helpdesk -f db/seed.sql",
+    "test": "NODE_ENV=test node --test --test-concurrency=1 tests/*.test.js",
+    "db:reset:node": "node scripts/reset-db.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^5.1.0",
+    "google-auth-library": "^9.14.0",
+    "jsonwebtoken": "^9.0.2",
+    "node-cron": "^3.0.3",
+    "nodemailer": "^6.9.15",
+    "pg": "^8.13.0",
+    "swagger-ui-express": "^5.0.1"
+  },
+  "devDependencies": {
+    "supertest": "^7.0.0"
+  }
+}
