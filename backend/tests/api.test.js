@@ -402,3 +402,56 @@ describe('Smart triage, search, notifications and analytics', () => {
     assert.equal(res.body.csat.length, 5);
   });
 });
+
+describe('Ownership checks on every endpoint that takes an id', () => {
+  // Another company's admin must get 404 (not 403) so they cannot even learn that the record exists
+  let acmeTicketId, acmeAssetId, acmeIncidentId, acmeUserId;
+
+  before(async () => {
+    const t = await request(app).post('/api/tickets').set(as(acmeEmployee)).send({ title: 'Ownership check ticket', category_id: vpnCategoryId });
+    acmeTicketId = t.body.id;
+    [{ id: acmeAssetId }] = await query(`SELECT id FROM assets WHERE tag = 'ACME-LT-001'`);
+    const inc = await request(app).post('/api/incidents').set(as(acmeAdmin)).send({ title: 'Ownership check incident' });
+    acmeIncidentId = inc.body.id;
+    [{ id: acmeUserId }] = await query(`SELECT id FROM users WHERE email = 'emp1@acme.com'`);
+  });
+
+  test('GET /api/assets/:id from another company returns 404', async () => {
+    const res = await request(app).get(`/api/assets/${acmeAssetId}`).set(as(globexAdmin));
+    assert.equal(res.status, 404);
+  });
+
+  test('PATCH /api/assets/:id from another company returns 404 and changes nothing', async () => {
+    const res = await request(app).patch(`/api/assets/${acmeAssetId}`).set(as(globexAdmin)).send({ status: 'retired' });
+    assert.equal(res.status, 404);
+    const [row] = await query('SELECT status FROM assets WHERE id = $1', [acmeAssetId]);
+    assert.notEqual(row.status, 'retired');
+  });
+
+  test('GET /api/incidents/:id from another company returns 404', async () => {
+    const res = await request(app).get(`/api/incidents/${acmeIncidentId}`).set(as(globexAdmin));
+    assert.equal(res.status, 404);
+  });
+
+  test('POST /api/incidents/:id/resolve from another company returns 404', async () => {
+    const res = await request(app).post(`/api/incidents/${acmeIncidentId}/resolve`).set(as(globexAdmin)).send({});
+    assert.equal(res.status, 404);
+  });
+
+  test('PATCH /api/admin/users/:id from another company returns 404 and changes nothing', async () => {
+    const res = await request(app).patch(`/api/admin/users/${acmeUserId}`).set(as(globexAdmin)).send({ role: 'admin' });
+    assert.equal(res.status, 404);
+    const [row] = await query('SELECT role FROM users WHERE id = $1', [acmeUserId]);
+    assert.equal(row.role, 'employee');
+  });
+
+  test('POST /api/tickets/:id/comments from another company returns 404', async () => {
+    const res = await request(app).post(`/api/tickets/${acmeTicketId}/comments`).set(as(globexAdmin)).send({ body: 'hello' });
+    assert.equal(res.status, 404);
+  });
+
+  test('POST /api/tickets/:id/feedback by someone who is not the requester is refused', async () => {
+    const res = await request(app).post(`/api/tickets/${acmeTicketId}/feedback`).set(as(acmeEmployee2)).send({ rating: 1 });
+    assert.equal(res.status, 404);
+  });
+});
