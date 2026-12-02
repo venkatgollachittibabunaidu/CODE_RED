@@ -6,6 +6,8 @@ A multi-tenant IT helpdesk that organizations use for internal support. Many com
 platform with fully isolated data. Employees raise tickets; the platform routes each ticket to the
 right team, assigns an agent, tracks it against SLA deadlines, and escalates it when a deadline is missed.
 
+**Live demo:** https://servicedesk-7al9.onrender.com · **API docs:** https://servicedesk-7al9.onrender.com/api/docs
+
 ## Features
 
 **Core**
@@ -116,7 +118,18 @@ npm test
 The tests use the separate `helpdesk_test` database and reset it first. They cover login and access
 control, ticket creation, auto-assignment and round-robin, comments and first response, audit trail,
 knowledge-base search, tenant isolation, SLA escalation, the approval workflow, internal notes, CSAT,
-assets, major incidents, user import, CSV export, ML triage, search, notifications and analytics (46 tests). Screenshots of passing runs are in `docs/`.
+assets, major incidents, user import, CSV export, ML triage, search, notifications, analytics and
+ownership checks on every endpoint that takes an id (53 tests).
+
+![53 API tests passing in GitHub Actions](docs/tests-passing.png)
+
+### Continuous integration and security
+Every push and pull request runs `.github/workflows/ci.yml` on GitHub Actions:
+- **test** – starts PostgreSQL 16 and runs the full API test suite.
+- **security** – `npm audit` for backend and frontend plus a Trivy scan; the build fails on any critical vulnerability.
+- The workflow has read-only permissions and uses no cloud keys.
+
+Dependabot (`.github/dependabot.yml`) checks npm and GitHub Actions dependencies weekly.
 
 ## Optional integrations
 
